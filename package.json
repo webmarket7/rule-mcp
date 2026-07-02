@@ -11,13 +11,13 @@
     "clean": "rm -rf dist",
     "test": "vitest run",
     "reinstall": "rm -rf node_modules package-lock.json && npm install",
-    "rebuild": "npm run reinstall && npm run clean && npm run build",
-    "use-verdaccio": "echo '@rulecom:registry=http://localhost:4873' > .npmrc && npm install",
-    "use-npm": "rm -f .npmrc && npm install"
+    "use-verdaccio": "echo '@rule:registry=http://localhost:4873' > .npmrc && npm run reinstall",
+    "use-npm": "rm -f .npmrc && npm run reinstall",
+    "rebuild": "npm run reinstall && npm run clean && npm run build"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0",
-    "@rulecom/sdk": "^0.4.0-beta.7",
+    "@rule/sdk": "^0.4.0-beta.7",
     "dotenv": "^17.4.2"
   },
   "devDependencies": {
