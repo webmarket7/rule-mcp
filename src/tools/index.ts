@@ -7,6 +7,10 @@ import { registerTool as registerBrandStyleToEmailThemeTool } from './brand-styl
 import { registerTool as registerModifyEmailThemeTool } from './modify-email-theme/index.js';
 import { registerTool as registerGenerateEmailRcmlDocTool } from './generate-email-rcml-doc/index.js';
 import { registerTool as registerCreateEmailTemplateTool } from './create-email-template/index.js';
+import { registerTool as registerUpdateEmailTemplateTool } from './update-email-template/index.js';
+import { registerTool as registerDeleteEmailTemplateTool } from './delete-email-template/index.js';
+import { registerTool as registerGetEmailTemplateTool } from './get-email-template/index.js';
+import { registerTool as registerCreateBrandStyleTool } from './create-brand-style/index.js';
 import { registerTool as registerRenderEmailTemplateTool } from './render-email-template/index.js';
 import { registerTool as registerCreateCampaignTool } from './create-campaign/index.js';
 import { registerTool as registerCreateEmailMessageTool } from './create-email-message/index.js';
@@ -21,6 +25,10 @@ export function registerTools(server: McpServer, ruleClient: RuleClient): void {
   registerModifyEmailThemeTool(server, ruleClient);
   registerGenerateEmailRcmlDocTool(server, ruleClient);
   registerCreateEmailTemplateTool(server, ruleClient);
+  registerUpdateEmailTemplateTool(server, ruleClient);
+  registerDeleteEmailTemplateTool(server, ruleClient);
+  registerGetEmailTemplateTool(server, ruleClient);
+  registerCreateBrandStyleTool(server, ruleClient);
   registerRenderEmailTemplateTool(server, ruleClient);
   registerCreateCampaignTool(server, ruleClient);
   registerCreateEmailMessageTool(server, ruleClient);
