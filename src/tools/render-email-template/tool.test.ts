@@ -1,7 +1,7 @@
 import { vi, describe, it, expect, afterEach } from 'vitest';
 import { registerTool } from './tool.js';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { RuleClient } from '@rulecom/sdk';
+import type { RuleClient } from '@rule/sdk';
 
 afterEach(() => {
   vi.restoreAllMocks();

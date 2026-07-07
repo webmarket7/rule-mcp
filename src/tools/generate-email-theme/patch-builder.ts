@@ -4,7 +4,7 @@ import {
   EmailThemeFontStyleType,
   EmailThemeImageType,
   type EmailThemePatch,
-} from '@rulecom/sdk';
+} from '@rule/sdk';
 import { hexColorSchema, httpsUrlSchema, webFontCssUrlSchema } from './schemas.js';
 import { detectFallback } from './fonts.js';
 

@@ -4,7 +4,7 @@ import {
   EmailThemeColorType,
   EmailThemeFontStyleType,
   EmailThemeImageType,
-} from '@rulecom/sdk';
+} from '@rule/sdk';
 
 const SOCIAL_LINK_TYPES = ['facebook', 'instagram', 'linkedin', 'tiktok', 'x', 'website'] as const;
 

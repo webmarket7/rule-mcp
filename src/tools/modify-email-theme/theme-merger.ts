@@ -1,4 +1,4 @@
-import type { EmailTheme, EmailThemePatch, EmailThemeFontStyle, EmailThemeFontStyleType } from '@rulecom/sdk';
+import type { EmailTheme, EmailThemePatch, EmailThemeFontStyle, EmailThemeFontStyleType } from '@rule/sdk';
 
 export function mergeThemePatch(base: EmailTheme, patch: EmailThemePatch): EmailTheme {
   const colors = { ...base.colors };

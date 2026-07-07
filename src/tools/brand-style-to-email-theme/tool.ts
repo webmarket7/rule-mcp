@@ -1,6 +1,6 @@
 import { McpServer, RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { emailThemeFromBrandStyle } from '@rulecom/sdk';
-import type { RuleClient, BrandStyle } from '@rulecom/sdk';
+import { emailThemeFromBrandStyle } from '@rule/sdk';
+import type { RuleClient, BrandStyle } from '@rule/sdk';
 import { inputSchemaShape } from './schemas.js';
 
 export function registerTool(server: McpServer, _ruleClient: RuleClient): RegisteredTool {

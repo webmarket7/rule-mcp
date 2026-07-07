@@ -1,6 +1,6 @@
 import { McpServer, RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { createEmailTheme } from '@rulecom/sdk';
-import type { RuleClient } from '@rulecom/sdk';
+import { createEmailTheme } from '@rule/sdk';
+import type { RuleClient } from '@rule/sdk';
 import { inputSchemaShape, buildPatch } from './patch-builder.js';
 import { validateFontArgs } from './fonts.js';
 
