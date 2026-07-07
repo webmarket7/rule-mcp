@@ -1,4 +1,4 @@
-import { RuleClient } from '@rulecom/sdk';
+import { RuleClient } from '@rule/sdk';
 import { McpConfig } from './config.js';
 
 

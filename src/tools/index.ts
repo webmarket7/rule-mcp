@@ -1,5 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { RuleClient } from '@rulecom/sdk';
+import { RuleClient } from '@rule/sdk';
 
 import { registerTool as registerGenerateEmailThemeTool } from './generate-email-theme/index.js';
 import { registerTool as registerGetBrandStyleTool } from './get-brand-style/index.js';

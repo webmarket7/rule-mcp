@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { rcmlSpec } from '@rulecom/sdk';
+import { rcmlSpec } from '@rule/sdk';
 
 export function registerEmailRcmlSpecResource(server: McpServer): void {
   server.registerResource(

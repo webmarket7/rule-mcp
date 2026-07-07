@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildPatch } from './patch-builder.js';
-import { EmailThemeColorType, EmailThemeFontStyleType, EmailThemeImageType } from '@rulecom/sdk';
+import { EmailThemeColorType, EmailThemeFontStyleType, EmailThemeImageType } from '@rule/sdk';
 
 const base = { description: 'test' };
 
