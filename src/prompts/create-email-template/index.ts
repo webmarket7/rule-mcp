@@ -40,7 +40,18 @@ export function registerPrompt(server: McpServer): RegisteredPrompt {
       ? /^\d+$/.test(args.brandStyleId)
         ? `Call \`get-brand-style\` with \`id\` set to \`${Number(args.brandStyleId)}\`.`
         : `Call \`get-brand-style\` with \`name\` set to \`"${args.brandStyleId}"\`.`
-      : 'Call `get-brand-style` with no arguments to fetch the default brand style.';
+      : 'Inspect the user\'s request from step 0. If they specified custom colors (any hex codes like #A988D5, or terms like "primary color", "background color", "accent color") AND did NOT reference an existing brand style by id or name, you MUST create a dedicated brand style for these colors FIRST — do NOT fall back to `modify-email-theme` on the default brand style.\n' +
+        '   - Call `create-brand-style` with:\n' +
+        '     - `name` — derive a descriptive name from the template, e.g. "<templateName> — palette"\n' +
+        '     - `accentColor` — the user\'s primary/CTA color (maps to Primary in the email theme)\n' +
+        '     - `brandColor` — the user\'s secondary/accent color (maps to Secondary)\n' +
+        '     - `lightColor` — the user\'s body/content-area background color (maps to Body)\n' +
+        '     - `sideColor` — the user\'s canvas/outer background color (maps to Background)\n' +
+        '     - `darkColor` — the user\'s text color\n' +
+        '     Only include the fields the user actually specified — omit slots they did not mention.\n' +
+        '   - Then call `get-brand-style` with `id` set to the newly-created brand style\'s `id` field. Use the returned brand style for the theme derivation in step 3.\n' +
+        '   - Do NOT call `modify-email-theme` for these colors afterwards — the theme derived in step 3 will already contain them because it comes from the new brand style.\n' +
+        '   Otherwise, if no custom colors were requested, call `get-brand-style` with no arguments to fetch the default brand style.';
 
     const linksInstruction = args.links
       ? `The following URLs have been provided for interactive elements — use them when setting \`href\` attributes:\n${args.links}`
