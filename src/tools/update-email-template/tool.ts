@@ -1,6 +1,6 @@
 import { McpServer, RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { safeValidateEmailTemplate } from '@rulecom/sdk';
-import type { RuleClient, RcmlDocument } from '@rulecom/sdk';
+import { safeValidateEmailTemplate } from '@rule/sdk';
+import type { RuleClient, RcmlDocument } from '@rule/sdk';
 import { inputSchemaShape } from './schemas.js';
 
 export function registerTool(server: McpServer, ruleClient: RuleClient): RegisteredTool {
