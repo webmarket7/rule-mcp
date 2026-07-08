@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { mergeThemePatch } from './theme-merger.js';
-import { createEmailTheme, EmailThemeColorType, EmailThemeFontStyleType, EmailThemeImageType } from '@rulecom/sdk';
+import { createEmailTheme, EmailThemeColorType, EmailThemeFontStyleType, EmailThemeImageType } from '@rule/sdk';
 
 const base = createEmailTheme();
 

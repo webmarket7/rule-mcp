@@ -1,11 +1,11 @@
 import { vi, describe, it, expect, afterEach } from 'vitest';
 import { registerTool } from './tool.js';
-import { applyTheme, safeValidateEmailTemplate, createEmailTheme, EmailThemeApplyError } from '@rulecom/sdk';
+import { applyTheme, safeValidateEmailTemplate, createEmailTheme, EmailThemeApplyError } from '@rule/sdk';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { RuleClient, RcmlDocument } from '@rulecom/sdk';
+import type { RuleClient, RcmlDocument } from '@rule/sdk';
 
-vi.mock('@rulecom/sdk', async (importActual) => {
-  const actual = await importActual<typeof import('@rulecom/sdk')>();
+vi.mock('@rule/sdk', async (importActual) => {
+  const actual = await importActual<typeof import('@rule/sdk')>();
   return {
     ...actual,
     applyTheme: vi.fn(actual.applyTheme),

@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { placeholderSpec } from '@rulecom/sdk';
+import { placeholderSpec } from '@rule/sdk';
 
 export function registerEmailPlaceholderSpecResource(server: McpServer): void {
   server.registerResource(

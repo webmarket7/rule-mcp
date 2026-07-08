@@ -1,5 +1,5 @@
 import { McpServer, RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { RuleClient } from '@rulecom/sdk';
+import type { RuleClient } from '@rule/sdk';
 import { inputSchemaShape } from './schemas.js';
 
 export function registerTool(server: McpServer, ruleClient: RuleClient): RegisteredTool {

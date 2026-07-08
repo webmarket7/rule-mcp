@@ -1,6 +1,6 @@
 import { McpServer, RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { applyTheme, safeValidateEmailTemplate, EmailThemeApplyError } from '@rulecom/sdk';
-import type { RuleClient, RcmlDocument, EmailTheme } from '@rulecom/sdk';
+import { applyTheme, safeValidateEmailTemplate, EmailThemeApplyError } from '@rule/sdk';
+import type { RuleClient, RcmlDocument, EmailTheme } from '@rule/sdk';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyNode = any;
