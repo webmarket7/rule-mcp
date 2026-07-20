@@ -26,7 +26,17 @@ Every document is a plain JSON object. The top-level shape:
 {
   "tagName": "rcml",
   "children": [
-    { "tagName": "rc-head", "children": [] },
+    {
+      "tagName": "rc-head",
+      "children": [
+        {
+          "tagName": "rc-attributes",
+          "children": [
+            { "tagName": "rc-body", "attributes": { "background-color": "#F3F3F3", "width": "600px" } }
+          ]
+        }
+      ]
+    },
     {
       "tagName": "rc-body",
       "children": [ ...sections... ]
@@ -83,10 +93,57 @@ rc-section
 ## 3. Element Reference
 
 ### rc-head
-Container for document metadata. Always include even if empty (\`"children": []\`).
+Container for document metadata. **MUST contain a full set of children in this exact order:**
+
+1. \`rc-brand-style\` with \`id\` — links the template to a specific brand style. Get the id from \`get-brand-style\` (via default lookup, or by id/name from the user), or from a freshly-created brand style (see \`create-brand-style\`).
+2. \`rc-attributes\` — container for global style declarations (see below).
+3. \`rc-preview\` — preheader text. Empty (no \`content\` property) when the user did not request a preheader, or with a plain string \`content\`.
+4. \`rc-plain-text\` — plain-text version of the email body. Use a simple Lorem block with \`%Link:WebBrowser%\` and \`%Link:Unsubscribe%\` tokens (see canonical example in Section 6).
+5. \`rc-font\` × N — one entry per custom web font used by the brand style. Extract font URLs from the theme's \`fonts\` field. Skip for system fonts (Arial, Verdana, etc.).
+
+**Critical:** an empty \`rc-head\` (or one missing \`rc-attributes\`) crashes editor v6 with runtime error \`No attributes node found in head\`, causing a white screen. See Section 6 for the complete canonical example.
+
+### rc-attributes
+Container for element-level attribute defaults applied throughout the document. **Required inside rc-head.** Contains the following children **in this order** (populate values from the derived email theme):
+
+1. **Tag defaults** — one child per element type that needs a default:
+   - \`rc-body\` with \`background-color\` (theme background / brand \`side\` color).
+   - \`rc-section\` with \`background-color\` (theme body / brand \`light\` color).
+   - \`rc-button\` with \`background-color\` (theme primary / brand \`accent\` color).
+2. **Logo class** — \`rc-class name="rcml-logo-style"\` with \`src\` = brand logo URL from theme.
+3. **Social defaults** — \`rc-social\` containing exactly these 6 \`rc-social-element\` entries in this order, with these exact href values (Rule's canonical defaults). Do NOT add trailing slashes, do NOT rewrite the domains — write them verbatim:
+
+    | name | fallback href (verbatim, no trailing slash) |
+    |------|---------------------------------------------|
+    | \`facebook\`  | \`https://facebook.com\`      |
+    | \`instagram\` | \`https://www.instagram.com\` |
+    | \`linkedin\`  | \`https://www.linkedin.com\`  |
+    | \`tiktok\`    | \`https://www.tiktok.com\`    |
+    | \`x\`         | \`https://www.x.com\`         |
+    | \`web\`       | \`https://www.website.com\`   |
+
+    If the brand style's \`links\` field explicitly contains a href for a specific network (e.g. \`theme.links.facebook = "http://facebook.com/example/default"\`), use that exact string. Otherwise fall back to the value from the table above, character-for-character, no additions.
+4. **Brand color class** — \`rc-class name="rcml-brand-color"\` with \`background-color\` (theme secondary / brand \`brand\` color).
+5. **Typography classes** (7 total, all with same font-family per role):
+   - \`rc-class name="rcml-p-style"\`: body font, size \`16px\`, weight \`400\`, color from theme text, line-height \`120%\`, letter-spacing \`0em\`, style \`normal\`, decoration \`none\`.
+   - \`rc-class name="rcml-h1-style"\`: title font, size \`36px\`, weight \`700\`, color from theme text.
+   - \`rc-class name="rcml-h2-style"\`: title font, size \`28px\`, weight \`700\`.
+   - \`rc-class name="rcml-h3-style"\`: title font, size \`24px\`, weight \`700\`.
+   - \`rc-class name="rcml-h4-style"\`: title font, size \`18px\`, weight \`700\`.
+   - \`rc-class name="rcml-label-style"\`: body font, size \`14px\`, weight \`400\`, color \`#FFFFFF\` (button label). All classes share \`line-height: "120%"\`, \`letter-spacing: "0em"\`, \`font-style: "normal"\`, \`text-decoration: "none"\`.
+
+The full canonical rc-attributes example is in Section 6.
 
 ### rc-preview
 Preheader text shown next to the subject line in inbox lists.
+**\`content\` must be a plain string** — NOT a ProseMirror doc, unlike \`rc-text\` /
+\`rc-heading\` / \`rc-button\`. Any object shape causes validation error
+\`ATTR_INVALID_VALUE: must be string\`.
+
+Canonical form:
+\`\`\`json
+{ "tagName": "rc-preview", "content": "Welcome to our store" }
+\`\`\`
 
 ### rc-plain-text
 Plain-text fallback body for mail clients that don't render HTML.
@@ -196,6 +253,8 @@ Key attributes:
 ### rc-logo
 Brand logo image. If a brand style is set up, the logo URL comes from the brand.
 Omit \`src\` to inherit from brand style; provide it only when the user gives a URL.
+
+**Always set \`width="96px"\`** — Rule's standard logo width. Without an explicit width the campaign preview stretches the logo to the full column width (~600px), which looks oversized. See rule 13a in Section 7.
 
 Same attributes as \`rc-image\` plus \`rc-class\`.
 
@@ -442,7 +501,7 @@ Placeholder \`type\` values: \`CustomField\`, \`Subscriber\`, \`User\`, \`Remote
     {
       "tagName": "rc-column",
       "children": [
-        { "tagName": "rc-logo" }
+        { "tagName": "rc-logo", "attributes": { "width": "96px" } }
       ]
     }
   ]
@@ -557,10 +616,140 @@ Placeholder \`type\` values: \`CustomField\`, \`Subscriber\`, \`User\`, \`Remote
 }
 \`\`\`
 
-### rc-head
+### rc-head (canonical full structure)
+
+This is the exact shape editor v6 expects. Fill in values from the derived email theme (result of \`brand-style-to-email-theme\`):
+
 \`\`\`json
-{ "tagName": "rc-head", "children": [] }
+{
+  "tagName": "rc-head",
+  "children": [
+    { "tagName": "rc-brand-style", "attributes": { "id": "<brandStyleId>" } },
+    {
+      "tagName": "rc-attributes",
+      "children": [
+        { "tagName": "rc-body", "attributes": { "background-color": "<theme.background>" } },
+        { "tagName": "rc-section", "attributes": { "background-color": "<theme.body>" } },
+        { "tagName": "rc-button", "attributes": { "background-color": "<theme.primary>" } },
+        { "tagName": "rc-class", "attributes": { "name": "rcml-logo-style", "src": "<theme.logoUrl>" } },
+        {
+          "tagName": "rc-social",
+          "children": [
+            { "tagName": "rc-social-element", "attributes": { "name": "facebook", "href": "https://facebook.com" } },
+            { "tagName": "rc-social-element", "attributes": { "name": "instagram", "href": "https://www.instagram.com" } },
+            { "tagName": "rc-social-element", "attributes": { "name": "linkedin", "href": "https://www.linkedin.com" } },
+            { "tagName": "rc-social-element", "attributes": { "name": "tiktok", "href": "https://www.tiktok.com" } },
+            { "tagName": "rc-social-element", "attributes": { "name": "x", "href": "https://www.x.com" } },
+            { "tagName": "rc-social-element", "attributes": { "name": "web", "href": "https://www.website.com" } }
+          ]
+        },
+        { "tagName": "rc-class", "attributes": { "name": "rcml-brand-color", "background-color": "<theme.secondary>" } },
+        {
+          "tagName": "rc-class",
+          "attributes": {
+            "name": "rcml-p-style",
+            "font-family": "'<theme.bodyFont>', sans-serif",
+            "font-size": "16px",
+            "color": "<theme.textColor>",
+            "line-height": "120%",
+            "letter-spacing": "0em",
+            "font-weight": "400",
+            "font-style": "normal",
+            "text-decoration": "none"
+          }
+        },
+        {
+          "tagName": "rc-class",
+          "attributes": {
+            "name": "rcml-h1-style",
+            "font-family": "'<theme.titleFont>', sans-serif",
+            "font-size": "36px",
+            "color": "<theme.textColor>",
+            "line-height": "120%",
+            "letter-spacing": "0em",
+            "font-weight": "700",
+            "font-style": "normal",
+            "text-decoration": "none"
+          }
+        },
+        {
+          "tagName": "rc-class",
+          "attributes": {
+            "name": "rcml-h2-style",
+            "font-family": "'<theme.titleFont>', sans-serif",
+            "font-size": "28px",
+            "color": "<theme.textColor>",
+            "line-height": "120%",
+            "letter-spacing": "0em",
+            "font-weight": "700",
+            "font-style": "normal",
+            "text-decoration": "none"
+          }
+        },
+        {
+          "tagName": "rc-class",
+          "attributes": {
+            "name": "rcml-h3-style",
+            "font-family": "'<theme.titleFont>', sans-serif",
+            "font-size": "24px",
+            "color": "<theme.textColor>",
+            "line-height": "120%",
+            "letter-spacing": "0em",
+            "font-weight": "700",
+            "font-style": "normal",
+            "text-decoration": "none"
+          }
+        },
+        {
+          "tagName": "rc-class",
+          "attributes": {
+            "name": "rcml-h4-style",
+            "font-family": "'<theme.titleFont>', sans-serif",
+            "font-size": "18px",
+            "color": "<theme.textColor>",
+            "line-height": "120%",
+            "letter-spacing": "0em",
+            "font-weight": "700",
+            "font-style": "normal",
+            "text-decoration": "none"
+          }
+        },
+        {
+          "tagName": "rc-class",
+          "attributes": {
+            "name": "rcml-label-style",
+            "font-family": "'<theme.bodyFont>', sans-serif",
+            "font-size": "14px",
+            "color": "#FFFFFF",
+            "line-height": "120%",
+            "letter-spacing": "0em",
+            "font-weight": "400",
+            "font-style": "normal",
+            "text-decoration": "none"
+          }
+        }
+      ]
+    },
+    { "tagName": "rc-preview" },
+    {
+      "tagName": "rc-plain-text",
+      "content": {
+        "type": "text",
+        "text": "Klicka här för att läsa mailet på webben: %Link:WebBrowser%\\n\\nLorem ipsum dolor sit amet\\n\\nLorem ipsum dolor sit amet, consectetuer adipiscing elit.\\n\\n---\\nKlicka här för att avregistrera dig från detta nyhetsbrev: %Link:Unsubscribe%\\nskickat med Rule - http://www.rule.se"
+      }
+    },
+    { "tagName": "rc-font", "attributes": { "name": "'<theme.titleFont>'", "href": "<theme.titleFontUrl>" } },
+    { "tagName": "rc-font", "attributes": { "name": "'<theme.bodyFont>'", "href": "<theme.bodyFontUrl>" } }
+  ]
+}
 \`\`\`
+
+Notes:
+- Replace all \`<...>\` placeholders with concrete values from the theme object.
+- The 6 \`rc-social-element\` href values above are Rule's canonical fallbacks. **Use them verbatim** — do NOT add trailing slashes, do NOT rewrite domains. Only replace a specific one with a brand-style href when \`theme.links\` explicitly contains that network (e.g. \`theme.links.facebook = "http://facebook.com/example/default"\` → use that string exactly; if \`theme.links.facebook\` is absent, use \`https://facebook.com\` from the table). Editor v6 marks the brand style as "Custom" when social hrefs deviate from these canonical values.
+- \`rc-preview\` with no \`content\` = no preheader. To include preheader, add \`"content": "Preheader text"\` (plain string, not ProseMirror).
+- Skip \`rc-font\` entries for system fonts (Arial, Verdana, Helvetica, Georgia, Times New Roman, Courier New, etc.).
+- If any theme slot is missing, fall back to sensible defaults: background \`#F3F3F3\`, body \`#FFFFFF\`, primary \`#05CC87\`, secondary \`#F6F8F9\`, textColor \`#0F0F1F\`, titleFont \`'Arial', sans-serif\`, bodyFont \`'Arial', sans-serif\`.
 
 ---
 
@@ -574,10 +763,44 @@ Placeholder \`type\` values: \`CustomField\`, \`Subscriber\`, \`User\`, \`Remote
 6. A ProseMirror \`text\` node must have a non-empty \`"text"\` field.
 7. \`rc-section\` must contain at least one \`rc-column\`.
 8. In any section with more than one \`rc-column\`, every column MUST have a \`width\` as a percentage, and all widths must sum to 100% (e.g. 50%/50%, 33%/33%/34%). Never use pixel widths in multi-column sections — the editor only accepts percentages when multiple columns are present.
-9. Use \`rc-logo\` (without \`src\`) for the brand logo so the theme can supply it.
+9. Use \`rc-logo\` (without \`src\`) for the brand logo so the theme can supply it. Always set \`width="96px"\` — see rule 13a.
 10. Use \`rc-spacer\` between sections for vertical breathing room.
-11. \`rc-head\` children are optional. Add \`rc-preview\` with a text \`content\` for preheader text when requested.
-12. After generating, pass the JSON to \`generate-email-rcml-doc\` with \`{}\` as the theme value.
+11. \`rc-head\` MUST include the full canonical structure — see Section 6 for the exact shape. It always contains, in this order:
+    - \`rc-brand-style\` (id from theme brandStyleId).
+    - \`rc-attributes\` with a complete set of children: tag defaults for \`rc-body\` / \`rc-section\` / \`rc-button\`, then \`rc-class name="rcml-logo-style"\`, then \`rc-social\` with 6 elements, then \`rc-class name="rcml-brand-color"\`, then all 6 typography classes (rcml-p-style, rcml-h1-style through rcml-h4-style, rcml-label-style).
+    - \`rc-preview\` (empty tag when no preheader; with plain-string \`content\` otherwise).
+    - \`rc-plain-text\` with the standard Lorem fallback content (see Section 6).
+    - \`rc-font\` entries for each custom web font (skip system fonts).
+    An empty rc-head — or one missing any part of \`rc-attributes\` — breaks editor v6 with \`No attributes node found in head\` and the template canvas renders as a blank screen.
+
+12. **Inline vs global style choice (scope-based).** When the user requests style changes:
+    - "All buttons should be green" / "All headings in Arial" → **global**: update the corresponding tag default in \`rc-attributes\` (e.g. \`rc-button.background-color\`) OR the class declaration in \`rc-attributes\` (e.g. \`rcml-label-style.color\`).
+    - "The button in the hero section should be green" / "The second heading in Verdana" → **inline**: add attributes directly on that specific element in \`rc-body\`; do NOT modify head.
+    - Template has only one element of that type (e.g. single button) → **inline** on that element. Simpler, and if the user later adds another element via the editor it will pick up the class defaults.
+
+13. **rc-image without a user-provided URL.** Use \`src="https://app.rule.io/img/editor/image.png"\` — Rule's standard placeholder image. Never leave \`src\` empty for an rc-image the user asked for.
+
+13a. **rc-logo default width.** Always set \`width="96px"\` on every \`rc-logo\` element. This is Rule's standard logo width. Without an explicit width, the campaign preview renders the logo stretched to the full column width (undesirable — the logo looks oversized), while editor v6 still respects the class defaults. Set a different width only when the user explicitly requests it (e.g. "make the logo 200px wide").
+
+13b. **font-family format.** Two rules — different for CSS attributes and for the \`rc-font\` declaration:
+
+    - **Font family in CSS attributes** (\`font-family\` on \`rc-class\`, or as an inline override on \`rc-heading\` / \`rc-text\` / \`rc-button\` / \`rc-body\`): wrap the font name in single quotes AND append \`, sans-serif\` as fallback.
+      - Correct: \`"font-family": "'Playfair Display Bold', sans-serif"\`, \`"font-family": "'Arial', sans-serif"\`.
+      - Wrong: \`"font-family": "Playfair Display Bold"\` (no quotes, no fallback), \`"font-family": "Arial"\` (no fallback).
+
+    - **Font declaration name on \`rc-font\`**: wrap in single quotes but do NOT append the fallback — this is not a CSS property but the font's identifier the browser matches against \`@font-face src\`.
+      - Correct: \`"name": "'Playfair Display Bold'"\`.
+      - Wrong: \`"name": "'Playfair Display Bold', sans-serif"\` (fallback breaks matching), \`"name": "Playfair Display Bold"\` (missing quotes if the name contains spaces).
+
+    The \`sans-serif\` CSS fallback is used unconditionally in CSS attributes regardless of whether the primary font is a sans or a serif face; Rule's default templates follow this convention because \`sans-serif\` is the most readable fallback in email clients that cannot load the custom font.
+
+14. **Brand style scope rules.** The \`rc-brand-style\` id in rc-head governs which brand's colors and fonts fill the class declarations. Decide the id by inspecting the user's request:
+    - Request explicitly names an existing brand style by id or name (e.g. "use brand style 42" / "use SDK brand") → call \`get-brand-style\` with that id/name, then regenerate the entire \`rc-head\` from the returned brand style's theme.
+    - Request describes new custom colors ("primary green", specific hex codes) → call \`create-brand-style\` (never with \`isDefault: true\` — the account default must never change automatically), then generate rc-head from the new brand's theme.
+    - Request is a style tweak on an existing template ("make the button red", "use Verdana for headings") without any mention of a brand style — keep the existing \`rc-brand-style\` id unchanged and apply the tweak via inline or global rules (per rule 12).
+    - No brand mentioned at all → call \`get-brand-style\` with no arguments to fetch the account's default brand style.
+
+15. After generating, pass the JSON to \`generate-email-rcml-doc\` with \`{}\` as the theme value.
     Do NOT pass the output of \`generate-email-theme\` or \`brand-style-to-email-theme\` — the
     nested EmailTheme format causes mass validation failures. Fix any validation errors returned
     and call again until the document is valid.

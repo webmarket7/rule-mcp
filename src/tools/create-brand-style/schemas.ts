@@ -24,7 +24,4 @@ export const inputSchemaShape = {
   websiteUrl: httpsUrlSchema.optional().describe(
     'Brand website URL. Stored as a link entry with type "website".'
   ),
-  isDefault: z.boolean().optional().describe(
-    'Set this brand style as the account default. Only one brand style can be default at a time.'
-  ),
 };

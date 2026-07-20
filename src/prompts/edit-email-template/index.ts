@@ -55,10 +55,38 @@ existing campaign / dynamic set links stay intact.
 Follow these steps in order:
 
 0. ${gatherInputs}
-1. Read the \`email-rcml://generation-guide\` resource — use it as your reference for all RCML structure and element rules throughout this workflow.
+1. Read the \`email-rcml://generation-guide\` resource — use it as your reference throughout this workflow. Pay special attention to Section 3 (rc-head structure), Section 6 (canonical rc-head example), and rules 11–14 in Section 7.
 2. ${templateIdInstruction} Save the returned template's original \`name\` (for logging) and its \`content\` field (this is the current RCML) into memory. Do NOT modify the fetched object in place — work on a copy.
 3. Verify the returned template has \`messageType: "email"\`. If it does not (e.g. SMS template), stop and tell the user this prompt only handles email templates.
-4. Make a working copy of the RCML from step 2. ${changesInstruction} Keep all other RCML structure intact unless the changes specifically request restructuring. Do NOT re-derive the theme — the stored RCML already carries the theme it was created with.
+4. Make a working copy of the RCML from step 2. ${changesInstruction}
+
+   **Analyze the requested changes and apply rules 12 and 14 from the guide.** Read the current \`rc-brand-style.id\` and \`rc-attributes\` in the working copy first, then decide the modification strategy:
+
+   **Case A — Changes describe an explicit brand style switch** (e.g. "use brand style 'Playfair-Sharpie'", "switch to brand id 10443", "use the SDK brand"):
+   - Call \`get-brand-style\` with the requested id or name.
+   - Call \`brand-style-to-email-theme\` to derive the new theme.
+   - **Regenerate the entire rc-head** from the new theme, following Section 6 of the guide (full canonical structure — new rc-brand-style id, rc-attributes with fresh tag defaults / rc-class declarations / rc-social / rc-brand-color / typography classes, rc-preview, rc-plain-text, rc-font entries).
+   - Do NOT change \`is_default\` of any brand style in the account. The old brand style stays as-is; only this template's rc-brand-style id changes.
+   - The rc-body content remains unchanged (all rc-class references in body will resolve against the new head).
+
+   **Case B — Changes ask to create a new brand style with specific colors** (e.g. "create a new brand style with primary green"):
+   - Call \`create-brand-style\` with the colors. **NEVER pass \`isDefault: true\`** — the account default must never change automatically.
+   - Then proceed as Case A using the newly-created brand style id.
+
+   **Case C — Style tweaks without brand style mention** (e.g. "make the button red", "use Verdana for headings", "change section background"):
+   - Keep the existing \`rc-brand-style.id\` untouched.
+   - Apply rule 12 (inline vs global scope) to decide where the change goes:
+     - "All buttons ..." / "All headings ..." / whole-template scope → modify the corresponding \`rc-class\` or tag default inside \`rc-attributes\` (global).
+     - "The button in section X ..." / "The second heading ..." / template has only one such element → add inline attributes on that specific element in rc-body (do NOT touch rc-head).
+
+   **Case D — Content changes only** (copy edits, new blocks, restructuring without style requests):
+   - Keep rc-head completely unchanged.
+   - Modify only rc-body per the user's description.
+
+   **After the case-based modifications, verify rc-head integrity:**
+   - It MUST have \`rc-attributes\` as a child. Older templates may have empty \`rc-head\` — if so, insert the full canonical structure from Section 6 populated with the current brand style's theme (call \`get-brand-style\` with the current id and \`brand-style-to-email-theme\` if needed).
+   - For any \`rc-image\` element the user adds without a URL, use \`https://app.rule.io/img/editor/image.png\` (rule 13).
+
 5. Call \`generate-email-rcml-doc\` with the modified RCML (theme: {} — reuse the theme already applied inside the RCML). If it returns validation errors, fix the RCML and call it again — repeat until you receive a valid document.
 6. Create a temporary preview template so you can render it. Call \`create-email-template\` with:
    - \`name\` — set to \`\`__preview_<originalTemplateId>_<timestamp>\`\` where <timestamp> is a short unique suffix (e.g. seconds since epoch or an incrementing counter). This makes preview templates easy to identify and clean up if something goes wrong.

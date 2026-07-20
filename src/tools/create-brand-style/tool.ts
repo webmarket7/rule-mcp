@@ -31,7 +31,12 @@ export function registerTool(server: McpServer, ruleClient: RuleClient): Registe
       '- sideColor → Background (outer canvas)\n' +
       '- darkColor → text color\n\n' +
       'After creation, pass the returned `id` as `brandStyleId` to create-email-campaign, ' +
-      'create-default-email-campaign, or create-email-template — no color overrides needed.',
+      'create-default-email-campaign, or create-email-template — no color overrides needed.\n\n' +
+      'Note: this tool does NOT change the account default brand style. The new brand style ' +
+      'is available for use in templates, but the previous account default remains unchanged. ' +
+      'Duplicate detection is intentionally NOT performed — if the account already has a ' +
+      'brand style with similar colors, a new one will still be created. Managing duplicates ' +
+      'is the user\'s responsibility (via the Rule.io dashboard).',
     inputSchema: inputSchemaShape,
   }, async (args) => {
     const colours: ColourEntry[] = [];
@@ -60,7 +65,6 @@ export function registerTool(server: McpServer, ruleClient: RuleClient): Registe
       name: args.name,
       ...(colours.length > 0 ? { colours } : {}),
       ...(links ? { links } : {}),
-      ...(args.isDefault !== undefined ? { isDefault: args.isDefault } : {}),
     };
 
     try {
