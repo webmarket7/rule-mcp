@@ -794,11 +794,35 @@ Notes:
 
     The \`sans-serif\` CSS fallback is used unconditionally in CSS attributes regardless of whether the primary font is a sans or a serif face; Rule's default templates follow this convention because \`sans-serif\` is the most readable fallback in email clients that cannot load the custom font.
 
-14. **Brand style scope rules.** The \`rc-brand-style\` id in rc-head governs which brand's colors and fonts fill the class declarations. Decide the id by inspecting the user's request:
-    - Request explicitly names an existing brand style by id or name (e.g. "use brand style 42" / "use SDK brand") → call \`get-brand-style\` with that id/name, then regenerate the entire \`rc-head\` from the returned brand style's theme.
-    - Request describes new custom colors ("primary green", specific hex codes) → call \`create-brand-style\` (never with \`isDefault: true\` — the account default must never change automatically), then generate rc-head from the new brand's theme.
-    - Request is a style tweak on an existing template ("make the button red", "use Verdana for headings") without any mention of a brand style — keep the existing \`rc-brand-style\` id unchanged and apply the tweak via inline or global rules (per rule 12).
-    - No brand mentioned at all → call \`get-brand-style\` with no arguments to fetch the account's default brand style.
+14. **Brand style scope rules.** The \`rc-brand-style\` id in rc-head governs which brand's colors and fonts fill the class declarations. Inside the \`create-email-campaign\` and \`create-email-template\` workflow prompts, the \`create-brand-style\` tool is out of scope — brand-style creation is only available as a separate user-invoked slash command (\`/mcp__rule-mcp__create-brand-style\`). Within a template/campaign workflow, decide the \`rc-brand-style\` id with only these three scenarios:
+
+    **A. User names an existing brand style by id or name.** Examples: "use brand style 42", "use SDK brand", "with the Playfair-Sharpie brand". Action: call \`get-brand-style\` with that id or name, then generate rc-head fully from the returned brand's theme.
+
+    **B. User mentions custom colors without naming a brand.** Examples: "primary color green", "with a green CTA button", "use these colors: #22C55E and #F59E0B", "make the buttons #FF6B35", "primary #22C55E, secondary #F59E0B". Action, silently and without user confirmation:
+    - Call \`get-brand-style\` with no arguments (account default). Use it as the base.
+    - Apply the mentioned colors as inline or global overrides per rule 12 (scope-based). Do NOT call \`create-brand-style\` — brand-style creation is out of workflow scope.
+    - Do NOT change the existing \`rc-brand-style\` id in rc-head.
+
+    **In scenario B, you MUST NOT:**
+    - Call \`create-brand-style\` for any reason. The tool is out of scope for this workflow. Even if the user's color specification looks like a full palette, treat it as template-level overrides, not a brand.
+    - Ask the user to choose between reusing an existing brand style, creating a new one, or applying overrides. Do not offer such a choice at all — the choice is already made: apply overrides.
+    - Suggest, mention, or hint at any brand style from a previous conversation, previous template, or previous campaign. Every workflow invocation is independent; brand styles from prior sessions are not visible to the current template.
+    - Reuse a brand style id that appeared in an earlier user message or tool result unless the user explicitly names it by id or name in the current request (which would make it scenario A, not B).
+
+    Any deviation from this — asking the user, listing brand style options, reusing a previous palette, calling \`create-brand-style\` — is a workflow violation.
+
+    **This restriction applies to plans and proposals as well as execution.** If your workflow style is to propose a plan to the user before acting (e.g. per a "no autonomous actions" preference), do NOT include \`create-brand-style\` as any step in that plan under scenarios A or B. The out-of-scope restriction applies before user confirmation, not after — meaning \`create-brand-style\` must not appear in your intent, plan, or proposal, not just in your final action. If your natural instinct is to open the plan with "1. create-brand-style ...", replace it with "1. get-brand-style (no arguments, account default) — apply the user's colors as overrides per rule 12".
+
+    **C. Nothing mentioned about brand or colors.** Action: call \`get-brand-style\` with no arguments to fetch the account default. Generate rc-head fully from its theme, no overrides.
+
+    **Creating a new brand style (user-driven, outside this workflow).** If a user genuinely needs a new brand style, they invoke \`/mcp__rule-mcp__create-brand-style\` themselves. That is a separate command that runs on its own. After the new brand style exists, they can reference it here by id or name via scenario A. Never call \`create-brand-style\` from inside \`create-email-campaign\` or \`create-email-template\`.
+
+    **brandStyleId parameter for create-default-email-campaign / create-email-template.** These tools require a numeric \`brandStyleId\`. The id is chosen deterministically by the scenario, not by asking the user:
+    - Scenario A → the id returned by \`get-brand-style\` for the user-named brand.
+    - Scenario B → the id returned by \`get-brand-style\` (no arguments) — i.e. the account default brand id. The user's colors become overrides on top of this default; the \`brandStyleId\` itself stays as the default's id.
+    - Scenario C → same as B, the account default brand id.
+
+    Do NOT ask the user "which brand style should I use for brandStyleId" or "should I create a new one to have an id" — the id is already determined by the scenario above. The user's memory preference for confirming actions before executing (e.g. "no autonomous actions") applies to the plan-vs-execute boundary and to file/git operations, not to which scenario branch you take within this workflow. Rule 14 makes the branch decision itself.
 
 15. After generating, pass the JSON to \`generate-email-rcml-doc\` with \`{}\` as the theme value.
     Do NOT pass the output of \`generate-email-theme\` or \`brand-style-to-email-theme\` — the

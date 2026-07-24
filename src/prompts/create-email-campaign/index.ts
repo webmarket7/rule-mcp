@@ -46,11 +46,12 @@ export function registerPrompt(server: McpServer): RegisteredPrompt {
       ? /^\d+$/.test(args.brandStyleId)
         ? `The user explicitly requested brand style with id \`${Number(args.brandStyleId)}\`. Call \`get-brand-style\` with \`id\` set to \`${Number(args.brandStyleId)}\`.`
         : `The user explicitly requested brand style "${args.brandStyleId}". Call \`get-brand-style\` with \`name\` set to \`"${args.brandStyleId}"\`.`
-      : 'Follow rule 14 in `email-rcml://generation-guide` to decide which brand style to use. Summary:\n' +
-        '   - If the user explicitly named an existing brand style by id or name → call `get-brand-style` with that id or name.\n' +
-        '   - If the user described custom colors AND explicitly asked to create a new brand style (or new palette) → call `create-brand-style` (NEVER pass `isDefault: true` — the account default must never change automatically). Then call `get-brand-style` with the newly-created id.\n' +
-        '   - If the user only asked for style tweaks on a template without mentioning a brand style → still call `get-brand-style` with no arguments (account default). Apply the tweaks per rule 12 (inline vs global) when generating the RCML in step 4.\n' +
-        '   - If the user did not mention a brand style at all → call `get-brand-style` with no arguments to fetch the account default.';
+      : 'You must NOT call \`create-brand-style\` in this workflow. Brand-style creation is only available as a separate user-invoked command (\`/mcp__rule-mcp__create-brand-style\`) and is out of scope for this campaign creation. Decide the brand style to use with only these three scenarios:\n' +
+        '   - **A. Named existing brand style** ("use brand style 42" / "use SDK brand" / "with the Playfair-Sharpie brand") → call `get-brand-style` with that id or name.\n' +
+        '   - **B. Custom colors mentioned without naming a brand** (any hex codes like #22C55E, or phrases like "primary green", "use these colors: X, Y", "make the button red") → call `get-brand-style` with no arguments to fetch the account default. Then apply the mentioned colors per rule 12 (inline on individual elements, or global overrides in `rc-attributes`) during RCML generation in step 4. The `rc-brand-style` id in rc-head stays as the account default. Do NOT ask the user for a choice, do NOT list brand style options, do NOT reference brand styles from prior sessions.\n' +
+        '   - **C. Nothing mentioned about brand or colors** → call `get-brand-style` with no arguments (account default), generate rc-head fully from its theme, no overrides.\n' +
+        '   Never call `create-brand-style` from this workflow, regardless of what colors the user mentions. Even if the user\'s intent seems close to "these colors form a new brand", stay in scenario B — colors become template overrides, not a new brand style. If the user genuinely wants a new brand style, they must invoke `/mcp__rule-mcp__create-brand-style` separately, then reference the new id here via scenario A.\n' +
+        '   **This restriction applies to plans and proposals as well as execution.** If you propose a plan before acting (e.g. per a "no autonomous actions" preference), do NOT include `create-brand-style` as any step in that plan. Replace "1. create-brand-style ..." with "1. get-brand-style (no arguments) + apply the user\'s colors as overrides per rule 12".';
 
     const linksInstruction = args.links
       ? `The following URLs have been provided for interactive elements — use them when setting \`href\` attributes:\n${args.links}`
@@ -86,7 +87,7 @@ Follow these steps in order:
 
 5. Call \`generate-email-rcml-doc\` with your RCML and \`{}\` as the theme argument (per rule 15 in the guide). If it returns validation errors, fix the RCML and call it again — repeat until you receive a valid document.
 6. Call \`create-default-email-campaign\` with:
-   - \`brandStyleId\` — the numeric \`id\` field from the brand style object returned in step 2.
+   - \`brandStyleId\` — the numeric \`id\` field from the brand style object returned in step 2. This value is already known once step 2 has run; do NOT stop to ask the user for it. In scenarios B and C the id is the account default's id (returned by \`get-brand-style\` with no arguments), and the user's colors were applied as overrides during step 4 — the id stays as-is.
    - \`name\` — the campaign name the user provided.
    - \`message\`: \`{ subject, fromName, fromEmail }\` from the user's inputs (omit fields the user skipped).
    - \`template\`: \`{ name: <template name the user provided>, content: <validated RCML from step 5> }\`.

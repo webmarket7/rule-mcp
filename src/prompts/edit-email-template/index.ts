@@ -69,7 +69,7 @@ Follow these steps in order:
    - Do NOT change \`is_default\` of any brand style in the account. The old brand style stays as-is; only this template's rc-brand-style id changes.
    - The rc-body content remains unchanged (all rc-class references in body will resolve against the new head).
 
-   **Case B — Changes ask to create a new brand style with specific colors** (e.g. "create a new brand style with primary green"):
+   **Case B — Changes EXPLICITLY ask to create a new brand style** (per rule 14 in the guide, scenario B). Trigger phrases must include one of: "create a new brand style", "make a brand style", "add a brand style", "create a palette" (or obvious synonyms). Custom colors alone without an explicit "create brand style" phrase belong in Case C, not here.
    - Call \`create-brand-style\` with the colors. **NEVER pass \`isDefault: true\`** — the account default must never change automatically.
    - Then proceed as Case A using the newly-created brand style id.
 
