@@ -34,7 +34,7 @@ async function main() {
   const ruleClient: RuleClient = createRuleClient(config);
   const transport = new StdioServerTransport();
 
-  registerTools(server, ruleClient);
+  registerTools(server, ruleClient, config);
   registerResources(server);
   registerPrompts(server);
 
