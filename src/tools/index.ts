@@ -24,6 +24,8 @@ import { registerTool as registerCrossAccountListBrandStylesTool } from './cross
 import { registerTool as registerCrossAccountCopyBrandStyleTool } from './cross-account-copy-brand-style/index.js';
 import { registerTool as registerCrossAccountCopyTemplatePlanTool } from './cross-account-copy-template-plan/index.js';
 import { registerTool as registerCrossAccountCopyTemplateApplyTool } from './cross-account-copy-template-apply/index.js';
+import { registerTool as registerRebrandTemplateTool } from './rebrand-template/index.js';
+import { registerTool as registerCrossAccountCopyCampaignTool } from './cross-account-copy-campaign/index.js';
 
 
 export function registerTools(server: McpServer, ruleClient: RuleClient, config: McpConfig): void {
@@ -48,4 +50,6 @@ export function registerTools(server: McpServer, ruleClient: RuleClient, config:
   registerCrossAccountCopyBrandStyleTool(server, config);
   registerCrossAccountCopyTemplatePlanTool(server, config);
   registerCrossAccountCopyTemplateApplyTool(server, config);
+  registerRebrandTemplateTool(server, config);
+  registerCrossAccountCopyCampaignTool(server, config);
 }

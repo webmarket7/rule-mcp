@@ -1,5 +1,12 @@
 import { McpServer, RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { BrandStyle, BrandStyleColour, BrandStyleFont, RcmlDocument } from '@rule/sdk';
+import {
+  applyTheme,
+  emailThemeFromBrandStyle,
+  type BrandStyle,
+  type BrandStyleColour,
+  type BrandStyleFont,
+  type RcmlDocument,
+} from '@rule/sdk';
 import { McpConfig } from '../../config.js';
 import { getRuleClient } from '../../rule-client.js';
 import { inputSchemaShape } from './schemas.js';
@@ -33,22 +40,6 @@ function extractBrandStyleIdFromRcml(doc: unknown): number | null {
   if (rawId === undefined || rawId === null) return null;
   const parsed = typeof rawId === 'number' ? rawId : Number.parseInt(String(rawId), 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-}
-
-function setBrandStyleIdInRcml(doc: RcmlDocument, newId: number): RcmlDocument {
-  const clone = JSON.parse(JSON.stringify(doc)) as RcmlDocument & { children?: unknown[] };
-  const head = clone.children?.find(
-    (c) => typeof c === 'object' && c !== null && (c as { tagName?: string }).tagName === 'rc-head'
-  ) as { children?: unknown[] } | undefined;
-  if (head?.children) {
-    const brandNode = head.children.find(
-      (c) => typeof c === 'object' && c !== null && (c as { tagName?: string }).tagName === 'rc-brand-style'
-    ) as { attributes?: Record<string, string | number> } | undefined;
-    if (brandNode) {
-      brandNode.attributes = { ...(brandNode.attributes ?? {}), id: String(newId) };
-    }
-  }
-  return clone;
 }
 
 function coloursDiffer(a: BrandStyle, b: BrandStyle): ColourDiff[] {
@@ -108,10 +99,11 @@ export function registerTool(server: McpServer, config: McpConfig): RegisteredTo
       'After receiving the plan, call `cross-account-copy-template-apply` with the ' +
       'chosen action to complete the copy. If you choose to cancel, the tool will ' +
       'delete the newly copied template from the target.\n\n' +
-      'Note: this first version only rewrites `rc-brand-style.id` in the template — it ' +
-      'does NOT regenerate `rc-attributes` from the target brand style. As a result the ' +
-      'Style tab in the target editor may show "Custom" until a full rebranding pass is ' +
-      'run separately.',
+      'Rebrand pass: whenever a brand style is linked (B1 automatically, or via ' +
+      '`cross-account-copy-template-apply`), the tool runs `applyTheme()` to regenerate ' +
+      '`rc-attributes` (colours, brand-color class, font-style classes, logo class, ' +
+      'socials) so the editor "Style" tab reflects the linked brand style rather than ' +
+      'showing "Custom".',
     inputSchema: inputSchemaShape,
   }, async (args) => {
     try {
@@ -200,8 +192,9 @@ export function registerTool(server: McpServer, config: McpConfig): RegisteredTo
       const stylesMatch = coloursDiff.length === 0 && fontsDiff.length === 0;
 
       if (stylesMatch) {
-        const updatedRcml = setBrandStyleIdInRcml(sourceContent, targetBsFull.id);
-        await targetClient.templates.updateEmailTemplate(targetTemplateId, { content: updatedRcml });
+        const theme = emailThemeFromBrandStyle(targetBsFull);
+        const rebrandedRcml = applyTheme(sourceContent, { ...theme, brandStyleId: targetBsFull.id });
+        await targetClient.templates.updateEmailTemplate(targetTemplateId, { content: rebrandedRcml });
         return {
           content: [{
             type: 'text',
@@ -211,7 +204,7 @@ export function registerTool(server: McpServer, config: McpConfig): RegisteredTo
               sourceTemplateName: sourceTemplate.name,
               sourceBrandStyle: { id: sourceBs.id, name: sourceBs.name },
               targetBrandStyle: { id: targetBsFull.id, name: targetBsFull.name },
-              message: `Brand style "${sourceBs.name}" exists in target and colours/fonts match. Template ${targetTemplateId} has been linked to target brand style ${targetBsFull.id}. No follow-up action needed.`,
+              message: `Brand style "${sourceBs.name}" exists in target and colours/fonts match. Template ${targetTemplateId} has been linked to target brand style ${targetBsFull.id} and rebranded via applyTheme(). No follow-up action needed.`,
               recommendedActions: [],
             }, null, 2),
           }],

@@ -1,32 +1,18 @@
 import { McpServer, RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type {
-  BrandStyle,
-  BrandStyleColourEntry,
-  BrandStyleFontEntry,
-  BrandStyleLinkEntry,
-  BrandStyleLinkType,
-  CreateBrandStylePayload,
-  RcmlDocument,
+import {
+  applyTheme,
+  emailThemeFromBrandStyle,
+  type BrandStyle,
+  type BrandStyleColourEntry,
+  type BrandStyleFontEntry,
+  type BrandStyleLinkEntry,
+  type BrandStyleLinkType,
+  type CreateBrandStylePayload,
+  type RcmlDocument,
 } from '@rule/sdk';
 import { McpConfig } from '../../config.js';
 import { getRuleClient } from '../../rule-client.js';
 import { inputSchemaShape } from './schemas.js';
-
-function setBrandStyleIdInRcml(doc: RcmlDocument, newId: number): RcmlDocument {
-  const clone = JSON.parse(JSON.stringify(doc)) as RcmlDocument & { children?: unknown[] };
-  const head = clone.children?.find(
-    (c) => typeof c === 'object' && c !== null && (c as { tagName?: string }).tagName === 'rc-head'
-  ) as { children?: unknown[] } | undefined;
-  if (head?.children) {
-    const brandNode = head.children.find(
-      (c) => typeof c === 'object' && c !== null && (c as { tagName?: string }).tagName === 'rc-brand-style'
-    ) as { attributes?: Record<string, string | number> } | undefined;
-    if (brandNode) {
-      brandNode.attributes = { ...(brandNode.attributes ?? {}), id: String(newId) };
-    }
-  }
-  return clone;
-}
 
 function buildPayloadFromSource(source: BrandStyle, overrideName?: string): CreateBrandStylePayload {
   const colours: BrandStyleColourEntry[] = (source.colours ?? []).map((c) => ({
@@ -82,10 +68,10 @@ export function registerTool(server: McpServer, config: McpConfig): RegisteredTo
       '- "update-bs": overwrite the matched target brand style with source colours/fonts.\n' +
       '- "create-new-bs": create a new brand style in target with source colours/fonts.\n' +
       '- "cancel": delete the copied template.\n\n' +
-      'Note: only `rc-brand-style.id` in the template head is rewritten. ' +
-      '`rc-attributes` (fonts, classes, socials) is left as it was in the source. This ' +
-      'means the Style tab in the editor may show "Custom" — a full rebranding pass is ' +
-      'not part of this workflow yet.',
+      'Rebrand: after choosing the target brand style, the tool runs a full rebrand ' +
+      'pass on the template — regenerates `rc-attributes` (colours, brand-color class, ' +
+      'font-style classes, logo class, socials) via `applyTheme()` so the editor "Style" ' +
+      'tab matches the target brand style. Body content is preserved.',
     inputSchema: inputSchemaShape,
   }, async (args) => {
     try {
@@ -187,8 +173,16 @@ export function registerTool(server: McpServer, config: McpConfig): RegisteredTo
         };
       }
 
-      const updatedRcml = setBrandStyleIdInRcml(targetContent, newBsId);
-      await targetClient.templates.updateEmailTemplate(args.targetTemplateId, { content: updatedRcml });
+      const newBs = await targetClient.brandStyles.get(newBsId);
+      if (!newBs) {
+        return {
+          content: [{ type: 'text', text: `Brand style ${newBsId} not found in ${args.targetAlias} after linking.` }],
+          isError: true,
+        };
+      }
+      const theme = emailThemeFromBrandStyle(newBs);
+      const rebrandedRcml = applyTheme(targetContent, { ...theme, brandStyleId: newBs.id });
+      await targetClient.templates.updateEmailTemplate(args.targetTemplateId, { content: rebrandedRcml });
 
       return {
         content: [{
@@ -198,7 +192,8 @@ export function registerTool(server: McpServer, config: McpConfig): RegisteredTo
             targetAlias: args.targetAlias,
             targetTemplateId: args.targetTemplateId,
             linkedBrandStyle: bsSummary,
-            note: 'Only rc-brand-style.id was rewritten in the template head. rc-attributes was left as-is from the source; the Style tab in the editor may show "Custom" until a full rebranding pass is run.',
+            rebrand: 'applied',
+            note: 'Full rebrand pass applied via applyTheme(): rc-brand-style, rc-attributes (colours, classes, socials) regenerated to match the target brand style.',
           }, null, 2),
         }],
       };
